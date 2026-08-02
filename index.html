@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+  <title>菱·维特斯 · 狂猎之王 | 猩红赏金</title>
+  <style>
+	* {
+	  margin: 0;
+	  padding: 0;
+	  box-sizing: border-box;
+	}
+
+	body {
+	  background-color: #0a0a0a;
+	  font-family: 'Cinzel', 'Times New Roman', 'Georgia', serif;
+	  color: #d4d4d4;
+	  line-height: 1.6;
+	  overflow-x: hidden;
+	  cursor: none;
+	}
+
+	#particleCanvas {
+	  position: fixed;
+	  top: 0;
+	  left: 0;
+	  width: 100%;
+	  height: 100%;
+	  z-index: 1;
+	  pointer-events: none;
+	}
+
+	.blood-splatter {
+	  position: fixed;
+	  pointer-events: none;
+	  z-index: 9998;
+	  font-size: 2.5rem;
+	  color: #c0002a;
+	  text-shadow: 0 0 15px #ff003c;
+	  animation: splatterFade 0.8s ease-out forwards;
+	  user-select: none;
+	  transform: translate(-50%, -50%);
+	}
+
+	@keyframes splatterFade {
+	  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+	  30% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.4); }
+	  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+	}
+
+	.mission-overlay {
+	  position: fixed;
+	  top: 0;
+	  left: 0;
+	  width: 100%;
+	  height: 100%;
+	  background: rgba(0, 0, 0, 0.88);
+	  backdrop-filter: blur(10px);
+	  z-index: 10001;
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  opacity: 0;
+	  pointer-events: none;
+	  transition: opacity 0.5s ease;
+	}
+
+	.mission-overlay.active {
+	  opacity: 1;
+	  pointer-events: all;
+	}
+
+	.mission-container {
+	  position: relative;
+	  max-width: 750px;
+	  width: 90%;
+	  background: rgba(15, 3, 3, 0.95);
+	  border: 2px solid #c0002a;
+	  box-shadow: 0 0 80px rgba(220, 20, 60, 0.8), 0 0 150px rgba(139, 0, 0, 0.6), inset 0 0 40px rgba(180, 0, 30, 0.1);
+	  padding: 1.5rem;
+	  animation: missionAppear 0.5s ease-out;
+	  cursor: none;
+	}
+
+	@keyframes missionAppear {
+	  0% { transform: scale(0.6) rotate(-2deg); opacity: 0; }
+	  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+	}
+
+	.mission-image {
+	  width: 100%;
+	  height: auto;
+	  display: block;
+	  border: 1px solid rgba(180, 30, 50, 0.6);
+	  filter: brightness(0.85) contrast(1.2) saturate(0.75);
+	  transition: filter 0.4s ease;
+	}
+
+	.mission-image:hover {
+	  filter: brightness(1) contrast(1.1) saturate(0.9);
+	}
+
+	.mission-close {
+	  position: absolute;
+	  top: 0.3rem;
+	  right: 0.5rem;
+	  background: rgba(20, 0, 0, 0.85);
+	  border: 1px solid #b30026;
+	  color: #e0e0e0;
+	  font-size: 1.6rem;
+	  width: 38px;
+	  height: 38px;
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  cursor: none;
+	  transition: 0.3s;
+	  z-index: 10;
+	  line-height: 1;
+	  font-family: Arial, sans-serif;
+	}
+
+	.mission-close:hover {
+	  background: #b30026;
+	  color: #fff;
+	  box-shadow: 0 0 25px #ff1a4c;
+	}
+
+	.mission-label {
+	  text-align: center;
+	  margin-top: 1rem;
+	  color: #e63950;
+	  font-size: 1rem;
+	  letter-spacing: 5px;
+	  text-transform: uppercase;
+	  text-shadow: 0 0 12px rgba(200, 0, 0, 0.9);
+	  font-weight: 500;
+	}
+
+	/* 音乐播放器样式 */
+	.music-player-wrapper {
+	  position: fixed;
+	  bottom: 2rem;
+	  right: 2rem;
+	  z-index: 10002;
+	  width: 280px;
+	  background: rgba(15, 3, 3, 0.9);
+	  border: 1px solid #c0002a;
+	  border-radius: 6px;
+	  padding: 0.8rem 1rem;
+	  backdrop-filter: blur(10px);
+	  box-shadow: 0 0 30px rgba(200, 0, 40, 0.5);
+	  transition: all 0.3s ease;
+	}
+
+	.music-player-wrapper:hover {
+	  box-shadow: 0 0 45px rgba(255, 20, 60, 0.7);
+	  border-color: #ff4d6d;
+	}
+
+	.music-player-wrapper .music-label {
+	  color: #e63950;
+	  font-size: 0.75rem;
+	  letter-spacing: 3px;
+	  text-transform: uppercase;
+	  text-align: center;
+	  margin-bottom: 0.4rem;
+	  text-shadow: 0 0 8px rgba(200, 0, 0, 0.6);
+	}
+
+	.music-player-wrapper audio {
+	  width: 100%;
+	  height: 32px;
+	  border-radius: 4px;
+	  outline: none;
+	  filter: invert(0.85) hue-rotate(330deg) brightness(0.7) contrast(1.3);
+	  cursor: none;
+	}
+
+	.music-player-wrapper audio::-webkit-media-controls-panel {
+	  background-color: #1a0404;
+	}
+
+	.music-player-wrapper audio::-webkit-media-controls-play-button,
+	.music-player-wrapper audio::-webkit-media-controls-mute-button,
+	.music-player-wrapper audio::-webkit-media-controls-timeline,
+	.music-player-wrapper audio::-webkit-media-controls-volume-slider {
+	  filter: invert(0.9) hue-rotate(330deg);
+	}
+
+	@media (max-width: 700px) {
+	  .music-player-wrapper {
+		width: 220px;
+		bottom: 1rem;
+		right: 1rem;
+		padding: 0.6rem 0.8rem;
+	  }
+	}
+
+	.custom-cursor {
+	  position: fixed;
+	  pointer-events: none;
+	  z-index: 9999;
+	  width: 32px;
+	  height: 32px;
+	  border: 2px solid rgba(220, 20, 60, 0.9);
+	  border-radius: 50%;
+	  transform: translate(-50%, -50%);
+	  transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+	  background-color: rgba(180, 0, 30, 0.15);
+	  box-shadow: 0 0 20px rgba(255, 0, 50, 0.7);
+	  mix-blend-mode: difference;
+	}
+
+	.cursor-dot {
+	  position: fixed;
+	  pointer-events: none;
+	  z-index: 10000;
+	  width: 8px;
+	  height: 8px;
+	  background: #e60026;
+	  border-radius: 50%;
+	  transform: translate(-50%, -50%);
+	  box-shadow: 0 0 25px #ff003c, 0 0 10px #b3001b;
+	}
+
+	body.hovering-link .custom-cursor {
+	  width: 48px;
+	  height: 48px;
+	  background-color: rgba(200, 0, 40, 0.4);
+	  border-color: #ff4d6d;
+	  box-shadow: 0 0 35px #ff1a3c;
+	}
+
+	body.hovering-link .cursor-dot {
+	  width: 14px;
+	  height: 14px;
+	  background: #ffffff;
+	  box-shadow: 0 0 30px white, 0 0 20px #ff003c;
+	}
+
+	.container {
+	  max-width: 1300px;
+	  margin: 0 auto;
+	  padding: 0 2rem;
+	  position: relative;
+	  z-index: 2;
+	}
+
+	.bg-glow {
+	  position: fixed;
+	  top: 0;
+	  left: 0;
+	  width: 100%;
+	  height: 100%;
+	  background: radial-gradient(circle at 30% 40%, rgba(180, 0, 30, 0.08) 0%, transparent 55%),
+				  radial-gradient(circle at 80% 70%, rgba(100, 0, 0, 0.12) 0%, transparent 60%);
+	  pointer-events: none;
+	  z-index: 0;
+	}
+
+	.section {
+	  position: relative;
+	  z-index: 2;
+	  padding: 5rem 0;
+	  border-bottom: 1px solid rgba(255, 30, 50, 0.2);
+	}
+
+	h1, h2, h3 {
+	  font-weight: 400;
+	  letter-spacing: 2px;
+	}
+
+	h2 {
+	  font-size: 2.8rem;
+	  margin-bottom: 2.5rem;
+	  display: inline-block;
+	  color: #e0e0e0;
+	  text-shadow: 0 0 8px rgba(200, 0, 0, 0.7);
+	  text-transform: uppercase;
+	  border-left: 5px solid #c0002a;
+	  padding-left: 1.5rem;
+	  background: linear-gradient(90deg, rgba(20,0,0,0.7) 0%, transparent 90%);
+	}
+
+	.btn {
+	  display: inline-block;
+	  background: transparent;
+	  border: 2px solid #b30026;
+	  color: #f0f0f0;
+	  padding: 0.9rem 2.4rem;
+	  font-size: 1.1rem;
+	  letter-spacing: 3px;
+	  text-transform: uppercase;
+	  text-decoration: none;
+	  font-weight: 500;
+	  transition: 0.35s ease;
+	  background: rgba(20, 0, 0, 0.5);
+	  backdrop-filter: blur(5px);
+	  box-shadow: 0 0 15px rgba(200, 0, 40, 0.4);
+	  cursor: none;
+	  margin-right: 1rem;
+	}
+
+	.btn:hover {
+	  background: #b30026;
+	  color: #fff;
+	  box-shadow: 0 0 35px #ff1a4c, 0 0 15px #a0001a;
+	  border-color: #ff4d6d;
+	  transform: translateY(-2px);
+	}
+
+	.btn-addiction {
+	  border-color: #8b0045;
+	  box-shadow: 0 0 15px rgba(139, 0, 69, 0.5);
+	}
+
+	.btn-addiction:hover {
+	  background: #8b0045;
+	  box-shadow: 0 0 35px #c0005a, 0 0 15px #6b0030;
+	  border-color: #c0005a;
+	}
+
+	.card {
+	  background: rgba(8, 8, 8, 0.75);
+	  backdrop-filter: blur(12px);
+	  border: 1px solid rgba(180, 30, 50, 0.35);
+	  border-radius: 4px;
+	  padding: 1.8rem;
+	  transition: transform 0.25s ease, box-shadow 0.4s ease, border-color 0.3s;
+	  box-shadow: 0 10px 25px -8px rgba(0,0,0,0.8);
+	  cursor: none;
+	}
+
+	.card:hover {
+	  transform: translateY(-8px);
+	  border-color: #e63950;
+	  box-shadow: 0 20px 35px -10px rgba(220, 20, 60, 0.5), 0 0 25px rgba(200, 0, 0, 0.6);
+	  background: rgba(15, 3, 3, 0.8);
+	}
+
+	.hero {
+	  min-height: 90vh;
+	  display: flex;
+	  align-items: center;
+	  position: relative;
+	  overflow: hidden;
+	}
+
+	.hero-content {
+	  position: relative;
+	  z-index: 3;
+	}
+
+	.nickname {
+	  font-size: 5rem;
+	  font-weight: 500;
+	  text-transform: uppercase;
+	  letter-spacing: 6px;
+	  color: #fff;
+	  text-shadow: 0 0 25px #dc143c, 0 0 45px #8b0000;
+	  animation: textPulse 3s infinite alternate;
+	  line-height: 1.1;
+	}
+
+	@keyframes textPulse {
+	  0% { text-shadow: 0 0 20px #c00030, 0 0 40px #70001a; }
+	  100% { text-shadow: 0 0 45px #ff2b4c, 0 0 80px #b30026; }
+	}
+
+	.tagline {
+	  font-size: 1.8rem;
+	  margin: 1rem 0 0.5rem;
+	  font-style: italic;
+	  color: #c9a0a0;
+	  letter-spacing: 3px;
+	  border-left: 4px solid #c0002a;
+	  padding-left: 20px;
+	  background: linear-gradient(to right, rgba(180,0,30,0.3), transparent);
+	  font-family: 'Times New Roman', serif;
+	}
+
+	.job-tags {
+	  display: flex;
+	  gap: 1.5rem;
+	  margin: 2rem 0 2.5rem;
+	  flex-wrap: wrap;
+	}
+
+	.job-tag {
+	  background: rgba(20, 0, 0, 0.7);
+	  border: 1px solid #b33b4a;
+	  padding: 0.5rem 1.8rem;
+	  font-size: 1rem;
+	  letter-spacing: 3px;
+	  backdrop-filter: blur(5px);
+	  color: #fbb1bd;
+	  text-transform: uppercase;
+	}
+
+	.about-text {
+	  font-size: 1.25rem;
+	  max-width: 800px;
+	  background: rgba(0,0,0,0.5);
+	  padding: 2rem;
+	  border-left: 4px solid #b3002b;
+	  backdrop-filter: blur(5px);
+	  display: grid;
+	  grid-template-columns: 1fr 1fr;
+	  gap: 1.2rem;
+	}
+
+	.about-item {
+	  display: flex;
+	  align-items: baseline;
+	  gap: 0.8rem;
+	}
+
+	.about-label {
+	  color: #e63950;
+	  font-weight: 600;
+	  letter-spacing: 2px;
+	  min-width: 70px;
+	  text-transform: uppercase;
+	}
+
+	.experience-grid {
+	  display: grid;
+	  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+	  gap: 2rem;
+	}
+
+	.exp-card h3 {
+	  color: #e63950;
+	  font-size: 1.6rem;
+	  margin-bottom: 0.8rem;
+	  border-bottom: 1px solid #4a101b;
+	  padding-bottom: 0.5rem;
+	}
+
+	.exp-year {
+	  color: #aaa;
+	  font-size: 0.9rem;
+	  letter-spacing: 2px;
+	  margin-bottom: 1rem;
+	}
+
+	.network-grid {
+	  display: grid;
+	  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	  gap: 2rem;
+	}
+
+	.network-card {
+	  text-align: center;
+	  padding: 1.8rem 1rem;
+	}
+
+	.avatar {
+	  width: 80px;
+	  height: 80px;
+	  border-radius: 50%;
+	  background: #2f0f0f;
+	  margin: 0 auto 1.2rem;
+	  border: 2px solid #c0002a;
+	  box-shadow: 0 0 25px rgba(220,20,60,0.7);
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	  font-size: 2.2rem;
+	  color: #e0e0e0;
+	  background: radial-gradient(circle at 30% 30%, #4a101b, #1a0000);
+	  transition: 0.3s;
+	  overflow: hidden;
+	}
+
+	.avatar img {
+	  width: 100%;
+	  height: 100%;
+	  object-fit: cover;
+	  border-radius: 50%;
+	}
+
+	.network-card:hover .avatar {
+	  box-shadow: 0 0 45px #ff1a3c;
+	  border-color: #ff4d6d;
+	}
+
+	.nick {
+	  font-weight: 600;
+	  font-size: 1.2rem;
+	  letter-spacing: 1px;
+	}
+
+	.relation {
+	  color: #bb5b6a;
+	  font-size: 0.9rem;
+	  text-transform: uppercase;
+	  margin-top: 0.3rem;
+	  line-height: 1.5;
+	}
+
+	.tags-cloud {
+	  display: flex;
+	  flex-wrap: wrap;
+	  gap: 1.2rem;
+	}
+
+	.hobby-tag {
+	  background: #1a0404;
+	  border: 1px solid #992233;
+	  padding: 0.7rem 1.8rem;
+	  font-size: 1rem;
+	  letter-spacing: 2px;
+	  color: #f0a2b0;
+	  transition: 0.3s;
+	  text-transform: uppercase;
+	  backdrop-filter: blur(4px);
+	  cursor: none;
+	}
+
+	.hobby-tag:hover {
+	  background: #b30026;
+	  color: white;
+	  border-color: #ff6b81;
+	  box-shadow: 0 0 25px #dc143c;
+	}
+
+	.image-gallery {
+	  display: grid;
+	  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	  gap: 2.5rem;
+	  margin-top: 1.5rem;
+	}
+
+	.image-card {
+	  position: relative;
+	  overflow: hidden;
+	  border: 2px solid rgba(200, 0, 40, 0.6);
+	  background: #0f0303;
+	  transition: all 0.4s ease;
+	  aspect-ratio: 1 / 1;
+	  cursor: none;
+	  box-shadow: 0 0 30px rgba(180, 0, 30, 0.3);
+	}
+
+	.image-card img {
+	  width: 100%;
+	  height: 100%;
+	  object-fit: cover;
+	  display: block;
+	  transition: transform 0.5s ease, filter 0.4s ease;
+	  filter: brightness(0.85) contrast(1.2) saturate(0.7);
+	}
+
+	.image-card:hover img {
+	  transform: scale(1.08);
+	  filter: brightness(1) contrast(1.1) saturate(0.9);
+	}
+
+	.image-card:hover {
+	  border-color: #ff2b4c;
+	  box-shadow: 0 0 50px rgba(255, 20, 60, 0.6), 0 0 80px rgba(180, 0, 30, 0.4);
+	}
+
+	.image-overlay {
+	  position: absolute;
+	  bottom: 0;
+	  left: 0;
+	  right: 0;
+	  background: linear-gradient(to top, rgba(0,0,0,0.95), rgba(20,0,0,0.7), transparent);
+	  backdrop-filter: blur(4px);
+	  color: #f0d0d0;
+	  padding: 1.2rem 1rem 1rem;
+	  font-size: 0.95rem;
+	  letter-spacing: 3px;
+	  text-align: center;
+	  border-top: 1px solid rgba(200, 0, 40, 0.7);
+	  text-transform: uppercase;
+	  font-weight: 500;
+	  text-shadow: 0 0 10px #000;
+	  pointer-events: none;
+	}
+
+	.breathing-light {
+	  animation: breathe 3s infinite ease-in-out;
+	}
+
+	@keyframes breathe {
+	  0% { opacity: 0.7; box-shadow: 0 0 12px #b30026; }
+	  50% { opacity: 1; box-shadow: 0 0 35px #ff1a4c, 0 0 15px #a30020; }
+	  100% { opacity: 0.7; box-shadow: 0 0 12px #b30026; }
+	}
+
+	footer {
+	  text-align: center;
+	  padding: 2.5rem;
+	  color: #5a3a3a;
+	  font-size: 0.9rem;
+	  letter-spacing: 2px;
+	}
+
+	@media (max-width: 700px) {
+	  .nickname {
+		font-size: 3rem;
+	  }
+	  .about-text {
+		grid-template-columns: 1fr;
+	  }
+	}
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- 音乐播放器 -->
+  <div class="music-player-wrapper">
+	<div class="music-label">The - 菱</div>
+	<audio controls>
+	  <source src="C400003zo8UZ0d7G05.m4a" type="audio/mp4">
+	  您的浏览器不支持 audio 元素。
+	</audio>
+  </div>
+
+  <div class="mission-overlay" id="missionOverlay">
+	<div class="mission-container">
+	  <div class="mission-close" id="missionClose">✕</div>
+	  <img class="mission-image" id="missionImage" src="" alt="预览图片">
+	  <div class="mission-label">委托档案 · 机密</div>
+	</div>
+  </div>
+
+  <div class="custom-cursor" id="customCursor"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+
+  <div class="container">
+	
+	<section class="hero section">
+	  <div class="hero-content">
+		<h1 class="nickname">菱·维特斯</h1>
+		<div class="tagline">𝕬𝖈𝖈𝖊𝖕𝖙 𝖉𝖊𝖆𝖙𝖍</div>
+		<div class="job-tags">
+		  <span class="job-tag">红酒赤霞珠</span>
+		  <span class="job-tag">赏金猎人</span>
+		  <span class="job-tag">狂猎老大</span>
+		</div>
+		<a href="#" class="btn breathing-light" id="missionBtn" data-image="https://s41.ax1x.com/2026/08/02/pm4xoTA.jpg">接取委托</a>
+		<a href="#" class="btn btn-addiction breathing-light" id="addictionBtn" data-image="https://s41.ax1x.com/2026/08/02/pm4xbfP.jpg">Addiction</a>
+	  </div>
+	</section>
+
+	<section class="section">
+	  <h2>关于我</h2>
+	  <div class="about-text">
+		<div class="about-item"><span class="about-label">年龄</span> 24岁</div>
+		<div class="about-item"><span class="about-label">身高</span> 178cm</div>
+		<div class="about-item"><span class="about-label">生日</span> 9月24日</div>
+		<div class="about-item"><span class="about-label">种族</span> 中美混血</div>
+		<div class="about-item"><span class="about-label">身份</span> 狂猎老大</div>
+		<div class="about-item"><span class="about-label">职业</span> 赏金猎人</div>
+	  </div>
+	</section>
+
+	<section class="section">
+	  <h2>过往经历</h2>
+	  <div class="experience-grid">
+		<div class="card exp-card">
+		  <h3>年幼时期</h3>
+		  <div class="exp-year">破碎的温暖</div>
+		  <p>曾拥有幸福的家庭，却在一场大火中失去双亲，仅剩哥哥相依为命。火焰不仅吞噬了家园，也点燃了内心深处的某种东西。</p>
+		</div>
+		<div class="card exp-card">
+		  <h3>少年时期</h3>
+		  <div class="exp-year">觉醒之路</div>
+		  <p>逐渐迷恋上杀戮与剖腹的快感，踏上了赏金猎人之路。第一次委托时，濒临绝境却意外觉醒了替身能力，从此无人可挡。</p>
+		</div>
+		<div class="card exp-card">
+		  <h3>濒死之际</h3>
+		  <div class="exp-year">救赎时刻</div>
+		  <p>身体终于承受不住替身的反噬，在死亡边缘徘徊。幸得温德出手相救，挽回一条命，从此欠下无法偿还的恩情。</p>
+		</div>
+	  </div>
+	</section>
+
+	<section class="section">
+	  <h2>暗夜关系网</h2>
+	  <div class="network-grid">
+		<div class="card network-card" data-image="https://s41.ax1x.com/2026/08/02/pm4xIwd.jpg">
+		  <div class="avatar">
+			<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%231a0303' width='100' height='100'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='%23c0002a'%3E💣%3C/text%3E%3C/svg%3E" alt="金·维特斯">
+		  </div>
+		  <div class="nick">金·维特斯</div>
+		  <div class="relation">唯一血亲<br>彼此最信任依赖的人</div>
+		</div>
+		<div class="card network-card" data-image="https://s41.ax1x.com/2026/08/02/pm4x7FI.jpg">
+		  <div class="avatar">
+			<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%231a0303' width='100' height='100'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='%23c0002a'%3E💊%3C/text%3E%3C/svg%3E" alt="温德·莱斯">
+		  </div>
+		  <div class="nick">温德·莱斯</div>
+		  <div class="relation">挚友<br>彼此推心置腹</div>
+		</div>
+		<div class="card network-card" data-image="https://s41.ax1x.com/2026/08/02/pm4xOl8.png">
+		  <div class="avatar">
+			<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%231a0303' width='100' height='100'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='%23c0002a'%3E🚬%3C/text%3E%3C/svg%3E" alt="刀疤">
+		  </div>
+		  <div class="nick">刀疤</div>
+		  <div class="relation">替补杀手</div>
+		</div>
+		<div class="card network-card" data-image="https://s41.ax1x.com/2026/08/02/pm4xLSf.png">
+		  <div class="avatar">
+			<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%231a0303' width='100' height='100'/%3E%3Ctext x='50' y='65' font-size='50' text-anchor='middle' fill='%23c0002a'%3E🏍️%3C/text%3E%3C/svg%3E" alt="柯德·奥维">
+		  </div>
+		  <div class="nick">柯德·奥维</div>
+		  <div class="relation">誓死追随者</div>
+		</div>
+	  </div>
+	</section>
+
+	<section class="section">
+	  <h2>嗜好标本</h2>
+	  <div class="tags-cloud">
+		<span class="hobby-tag"># 解剖插图</span>
+		<span class="hobby-tag"># 杀人刨尸</span>
+		<span class="hobby-tag"># 工业噪音</span>
+		<span class="hobby-tag"># 血迹纹理</span>
+		<span class="hobby-tag"># 维多利亚哀悼</span>
+		<span class="hobby-tag"># 骨骼收藏</span>
+		<span class="hobby-tag"># 暗房实验</span>
+		<span class="hobby-tag"># 锋利刀刃</span>
+	  </div>
+	</section>
+
+	<section class="section">
+	  <h2>视觉标本</h2>
+	  <div class="image-gallery">
+		<div class="image-card" data-image="https://s41.ax1x.com/2026/08/02/pm4xjOg.jpg">
+		  <img src="https://img10.360buyimg.com/ddimg/jfs/t1/482491/36/14377/52187/6a6ebbeeF0e194b3b/001528039fd673f9.jpg" alt="标本一">
+		  <div class="image-overlay">荆棘之心</div>
+		</div>
+		<div class="image-card" data-image="https://s41.ax1x.com/2026/08/02/pm4xHYt.jpg">
+		  <img src="https://ftp.mioz.cn/test/2026/08/02/1785641868.JPG" alt="标本二">
+		  <div class="image-overlay">沉默玫瑰</div>
+		</div>
+	  </div>
+	</section>
+
+	<footer><p>© 2026 菱·维特斯 · 狂猎不朽</p></footer>
+  </div>
+
+  <script>
+	(function() {
+	  // ---------- 委托弹窗逻辑 ----------
+	  const missionOverlay = document.getElementById('missionOverlay');
+	  const missionImage = document.getElementById('missionImage');
+	  const missionClose = document.getElementById('missionClose');
+
+	  function openImagePopup(imageUrl, triggerElement) {
+		missionImage.src = imageUrl;
+		missionOverlay.classList.add('active');
+		if (triggerElement) {
+		  const rect = triggerElement.getBoundingClientRect();
+		  const centerX = rect.left + rect.width / 2;
+		  const centerY = rect.top + rect.height / 2;
+		  for (let i = 0; i < 10; i++) {
+			setTimeout(() => {
+			  createBloodSplatter(
+				centerX + (Math.random() - 0.5) * 140,
+				centerY + (Math.random() - 0.5) * 100
+			  );
+			}, i * 35);
+		  }
+		}
+	  }
+
+	  function closeMission() {
+		missionOverlay.classList.remove('active');
+	  }
+
+	  const missionBtn = document.getElementById('missionBtn');
+	  if (missionBtn) {
+		missionBtn.addEventListener('click', function(e) {
+		  e.preventDefault();
+		  const img = this.getAttribute('data-image');
+		  if (img) openImagePopup(img, this);
+		});
+	  }
+
+	  const addictionBtn = document.getElementById('addictionBtn');
+	  if (addictionBtn) {
+		addictionBtn.addEventListener('click', function(e) {
+		  e.preventDefault();
+		  const img = this.getAttribute('data-image');
+		  if (img) openImagePopup(img, this);
+		});
+	  }
+
+	  document.querySelectorAll('[data-image]').forEach(el => {
+		if (el === missionBtn || el === addictionBtn) return;
+		el.addEventListener('click', function(e) {
+		  const img = this.getAttribute('data-image');
+		  if (img) {
+			e.preventDefault();
+			openImagePopup(img, this);
+		  }
+		});
+	  });
+
+	  missionClose.addEventListener('click', closeMission);
+	  missionOverlay.addEventListener('click', function(e) {
+		if (e.target === missionOverlay) {
+		  closeMission();
+		}
+	  });
+
+	  document.addEventListener('keydown', function(e) {
+		if (e.key === 'Escape' && missionOverlay.classList.contains('active')) {
+		  closeMission();
+		}
+	  });
+
+	  // ---------- 粒子背景 ----------
+	  const canvas = document.getElementById('particleCanvas');
+	  const ctx = canvas.getContext('2d');
+	  let particles = [];
+	  
+	  function resizeCanvas() {
+		canvas.width = window.innerWidth;
+		canvas.height = window.innerHeight;
+	  }
+	  window.addEventListener('resize', resizeCanvas);
+	  resizeCanvas();
+
+	  class Particle {
+		constructor() {
+		  this.reset();
+		}
+		reset() {
+		  this.x = Math.random() * canvas.width;
+		  this.y = Math.random() * canvas.height;
+		  this.size = Math.random() * 2.2 + 0.8;
+		  this.speedX = (Math.random() - 0.5) * 0.4;
+		  this.speedY = (Math.random() - 0.5) * 0.4;
+		  this.opacity = Math.random() * 0.7 + 0.2;
+		  this.color = Math.random() < 0.7 ? '180, 0, 30' : '220, 20, 60';
+		}
+		update() {
+		  this.x += this.speedX;
+		  this.y += this.speedY;
+		  if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+			this.reset();
+		  }
+		}
+		draw() {
+		  ctx.beginPath();
+		  ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+		  ctx.fillStyle = `rgba(${this.color}, ${this.opacity})`;
+		  ctx.shadowColor = `rgba(200, 0, 40, 0.9)`;
+		  ctx.shadowBlur = 8;
+		  ctx.fill();
+		}
+	  }
+
+	  function initParticles(count = 90) {
+		particles = [];
+		for (let i = 0; i < count; i++) {
+		  particles.push(new Particle());
+		}
+	  }
+	  initParticles();
+
+	  function animateParticles() {
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		particles.forEach(p => {
+		  p.update();
+		  p.draw();
+		});
+		requestAnimationFrame(animateParticles);
+	  }
+	  animateParticles();
+
+	  // ---------- 血液喷溅特效 ----------
+	  function createBloodSplatter(x, y) {
+		const splatter = document.createElement('div');
+		splatter.className = 'blood-splatter';
+		const symbols = ['🩸', '•', '✦', '✧', '◉', '○', '·'];
+		splatter.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+		splatter.style.left = x + 'px';
+		splatter.style.top = y + 'px';
+		splatter.style.fontSize = (Math.random() * 2.5 + 1.8) + 'rem';
+		document.body.appendChild(splatter);
+		
+		splatter.addEventListener('animationend', () => {
+		  splatter.remove();
+		});
+	  }
+
+	  document.addEventListener('click', (e) => {
+		if (e.target.closest('[data-image]') || e.target.closest('.mission-overlay') || e.target.closest('.music-player-wrapper')) return;
+		createBloodSplatter(e.clientX, e.clientY);
+		for (let i = 0; i < 3; i++) {
+		  setTimeout(() => {
+			createBloodSplatter(
+			  e.clientX + (Math.random() - 0.5) * 60,
+			  e.clientY + (Math.random() - 0.5) * 60
+			);
+		  }, i * 30);
+		}
+	  });
+
+	  // ---------- 自定义光标 ----------
+	  const cursor = document.getElementById('customCursor');
+	  const dot = document.getElementById('cursorDot');
+	  if (cursor && dot) {
+		let mouseX = window.innerWidth / 2;
+		let mouseY = window.innerHeight / 2;
+		let currentX = mouseX;
+		let currentY = mouseY;
+
+		document.addEventListener('mousemove', (e) => {
+		  mouseX = e.clientX;
+		  mouseY = e.clientY;
+		});
+
+		function animateCursor() {
+		  currentX += (mouseX - currentX) * 0.12;
+		  currentY += (mouseY - currentY) * 0.12;
+		  cursor.style.left = currentX + 'px';
+		  cursor.style.top = currentY + 'px';
+		  dot.style.left = mouseX + 'px';
+		  dot.style.top = mouseY + 'px';
+		  requestAnimationFrame(animateCursor);
+		}
+		animateCursor();
+
+		const interactiveElements = document.querySelectorAll('a, button, .btn, .card, .hobby-tag, .image-card, .network-card, .mission-close');
+		interactiveElements.forEach(el => {
+		  el.addEventListener('mouseenter', () => document.body.classList.add('hovering-link'));
+		  el.addEventListener('mouseleave', () => document.body.classList.remove('hovering-link'));
+		});
+
+		if ('ontouchstart' in window) {
+		  cursor.style.display = 'none';
+		  dot.style.display = 'none';
+		  document.body.style.cursor = 'auto';
+		}
+	  }
+	})();
+  </script>
+</body>
+</html>
